@@ -61,6 +61,13 @@ summary for each cluster
 \item \code{\link[=circular_histogram]{circular_histogram()}} creates circular histogram.
 }
 
+Simulations run sequentially by default. Set
+options(GeneSCARAB.use_future = TRUE) to use future.apply, then select
+a backend with future::plan(). The package never changes the plan.
+The future backend uses future.seed = TRUE for reproducible random streams.
+Fixed seeds reproduce results within a backend; sequential vapply and
+future.apply do not use identical streams.
+
 See the package vignette for a complete tutorial.
 }
 }
@@ -68,7 +75,7 @@ See the package vignette for a complete tutorial.
 Useful links:
 \itemize{
   \item \url{https://github.com/ramosgonzmarc/GeneSCARAB}
-  \item Report bugs at \url{https://github.com/ramosgonzmarc/GeneSCARAB}
+  \item Report bugs at \url{https://github.com/ramosgonzmarc/GeneSCARAB/issues}
 }
 
 }
@@ -86,6 +93,9 @@ Other contributors:
   \item Víctor Ramos-González \email{vramos1@us.es} (\href{https://orcid.org/0000-0002-5452-9394}{ORCID}) [contributor]
   \item Mercedes García-González \email{mggonza@us.es} (\href{https://orcid.org/0000-0003-0375-8493}{ORCID}) [contributor]
   \item Francisco J. Romero-Campero \email{fran@us.es} (\href{https://orcid.org/0000-0001-9834-030X}{ORCID}) [contributor]
+  \item Lukas Landler [copyright holder]
+  \item Graeme D. Ruxton [copyright holder]
+  \item E. Pascal Malkemper [copyright holder]
 }
 
 }

@@ -14,7 +14,10 @@ Loading SQlite containing GO and KO annnotation info for Ostreococcus
 tauri in AnnotationForge's output format. Original genome and
 annotation package were download from
 https://github.com/fran-romero-campero/AlgaeFUN and KO information was
-generated via KAAS (https://www.genome.jp/kaas-bin/kaas_main).
+generated via KAAS (https://www.genome.jp/kaas-bin/kaas_main). The
+original dataset was license under a GPL-3.0 license. KEGG results are
+subjected to the conditions that can be found in
+https://www.genome.jp/kegg/legal.html.
 }
 \examples{
 org_Otaurireduced_eg_db <- load_example_annot()

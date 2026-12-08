@@ -16,6 +16,7 @@ different conditions for Ostreococcus tauri
 from "Multiomics integration unveils photoperiodic
 plasticity in the molecular rhythms of
 marine phytoplankton"
-(https://doi.org/10.1093/plcell/koaf033)
+(https://doi.org/10.1093/plcell/koaf033). The
+original dataset was license under a GPL-3.0 license.
 }
 \keyword{datasets}

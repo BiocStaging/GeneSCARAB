@@ -10,7 +10,9 @@ create_gene_list_kegg(
   ko_column,
   id_column,
   ko_prefix = "map",
-  species = "all"
+  species = "all",
+  return.type = c("list", "GeneSetCollection"),
+  geneIdType = NULL
 )
 }
 \arguments{
@@ -31,10 +33,18 @@ complete set from the annotation package}
 \item{species}{Species group to filter final pathways ("all"
 for no filtering), either "bacteria", "archaea", "animals",
 "plants", "fungi" or "protists"}
+
+\item{return.type}{Output format: a named list (default) or a
+GSEABase::GeneSetCollection. GSEABase is needed for the latter.}
+
+\item{geneIdType}{GSEABase gene identifier type for collection output,
+e.g. GSEABase::EntrezIdentifier(). NULL uses NullIdentifier; no identifier
+conversion is performed. Ignored for list output.}
 }
 \value{
 A list linking each KEGG pathway with the genes
 that share that annotation
+With return.type = 'GeneSetCollection', returns that class instead.
 }
 \description{
 Function to create a list of genes associated with each KEGG

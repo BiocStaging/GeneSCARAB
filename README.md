@@ -43,13 +43,10 @@ GeneSCARAB can be installed as follows:
 
 ``` r
 
-#This package is currently under review for inclusion in Bioconductor.
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
 
-#You can install the development version from GitHub (ramosgonzmarc/GeneSCARAB)
-if (!requireNamespace("remotes", quietly = TRUE))
-    install.packages("remotes")
-
-remotes::install_github("ramosgonzmarc/GeneSCARAB")
+BiocManager::install("GeneSCARAB")
 ```
 
 ## Quick start
@@ -75,6 +72,12 @@ total_phases_table_sd <- data.frame(names = rownames(
 ))
 ```
 
+To use your own data derived from software such as MetaCycle, RAIN or
+CircaCompare, simply create a data.frame with a column named “names”
+containing the elements names (genes, proteins, metabolites, etc.) and a
+column named “phase” containing the numerical phases (in hours)
+determined by the specific software, as shown in the previous example.
+
 The basic pipeline implemented in GeneSCARAB consists of taking an
 annotation package, a table with the estimated phases for each gene, and
 a set of GO terms of interest, and the software will determine the
@@ -97,13 +100,12 @@ functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
     keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
     columns = c("GID", "GO")
 )
-
 complete_gos <- unique(functional_data$GO)
 complete_gos <- complete_gos[!is.na(complete_gos)]
 
 set.seed(2345)
 subset_gos <- complete_gos[sample(
-    1:length(complete_gos), 50,
+    seq_along(complete_gos), 50,
     replace = FALSE
 )]
 ```
@@ -117,7 +119,6 @@ go.list.test <- create_gene_list_go(
     org.package = org_Otaurireduced_eg_db,
     go_column = "GO", id_column = "GID"
 )
-
 ```
 
 We can use this list along with the total phase table to create a list
@@ -198,13 +199,12 @@ sd_rhythmic <- rownames(go.circa.table.sd)[
 ]
 sd_rhythmic <- unique(sd_rhythmic[!is.na(sd_rhythmic)])
 length(sd_rhythmic)
-
+#> [1] 182
 ```
 
 We can plot these results with 3 different visualizations. Let’s plot a
-sample of 8 biological processes. First a circular boxplot. This
-function exports a png containing the plot. MetBrewer’s palettes are
-used for coloring.
+sample of 8 biological processes. First a circular boxplot. MetBrewer’s
+palettes are used for coloring.
 
 ``` r
 ex_plots <- c(
@@ -250,7 +250,7 @@ circular_histogram(plot_phase_list_7, color.palette = "Tam", nbins = 48)
 
 <figure>
 <img
-src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/sd_hist-1.png"
+src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/sd_dotplot-1.png/sd_hist-1.png"
 alt="Circular histogram showing the phase distribution of genes associated to some example GO terms." />
 <figcaption aria-hidden="true">Circular histogram showing the phase
 distribution of genes associated to some example GO terms.</figcaption>
@@ -292,7 +292,7 @@ circular_dotplot(
 
 <figure>
 <img
-src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/multi_dotplot-1.png"
+src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/sd_dotplot-1.png/multi_dotplot-1.png"
 alt="Circular dotplot showing two distinct clusters of genes belonging to a bimodal gene set." />
 <figcaption aria-hidden="true">Circular dotplot showing two distinct
 clusters of genes belonging to a bimodal gene set.</figcaption>
@@ -317,7 +317,6 @@ ko.list.test <- create_gene_list_kegg(
      ko_column = "KO", id_column = "GID", ko_prefix = "map",
      species = "plants"
  )
-
 ```
 
 #### Custom gene sets
@@ -389,7 +388,7 @@ ld_rhythmic <- rownames(go.circa.table.ld)[
 ]
 ld_rhythmic <- unique(ld_rhythmic[!is.na(ld_rhythmic)])
 length(ld_rhythmic)
-
+#> [1] 191
 ```
 
 After this, we compare gene phase distributions under both conditions
@@ -406,7 +405,7 @@ diff_distributed_gos <- test_two_dist(
     phases.list.ld.clean[rhythmic_gos], phases.list.sd.clean[rhythmic_gos]
 )
 sum(diff_distributed_gos$p_value_adj < 0.05)
-
+#> [1] 133
 ```
 
 And we can plot one of these.
@@ -423,7 +422,7 @@ circular_boxplot(go_circa_plot_diff, color.palette = "Austria")
 
 <figure>
 <img
-src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/compare_boxplot-1.png"
+src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/sd_dotplot-1.png/compare_boxplot-1.png"
 alt="Circular boxplot showing differences in phase distribution of genes associated to GO:0006334 gene set due to photoperiod of entrainment." />
 <figcaption aria-hidden="true">Circular boxplot showing differences in
 phase distribution of genes associated to <a href="GO:0006334"
@@ -447,7 +446,7 @@ not_experimentally_distributed_gos <- test_against_gen_dist(
     phases.list.ld.clean[rhythmic_gos], total_phases_table_ld
 )
 sum(not_experimentally_distributed_gos$gen_dist_p_value_adj < 0.05)
-
+#> [1] 84
 ```
 
 ## Contribution of each individual element to the complete phase distribution of the set
@@ -458,7 +457,8 @@ element to the mean and circular dispersion of the complete group using
 leave-one-out and ranks them.
 
 ``` r
-processes_for_gene_contribution <- rhythmic_gos[100:105]
+processes_for_gene_contribution <- c("GO:0016773", "GO:0016614", "GO:0015291",
+                                     "GO:0015297", "GO:0008169", "GO:0016788")
 gene_contributions <- gene_contribution_to_set(
     circa_result = go.circa.table.ld[processes_for_gene_contribution, ],
     phase_list = phases.list.ld.clean
@@ -472,7 +472,8 @@ distribution.
 ``` r
 ranked_mean <- sapply(gene_contributions, function(x) rownames(x)[1])
 ranked_mean
-
+#>      GO:0016773      GO:0016614      GO:0015291      GO:0015297      GO:0008169      GO:0016788 
+#> "ostta11g02240" "ostta12g01630" "ostta03g00190" "ostta08g04100" "ostta14g01980" "ostta03g01040"
 
 ranked_rho <- sapply(gene_contributions, function(x) {
     names(
@@ -480,6 +481,8 @@ ranked_rho <- sapply(gene_contributions, function(x) {
     )
 })
 ranked_rho
+#>      GO:0016773      GO:0016614      GO:0015291      GO:0015297      GO:0008169      GO:0016788 
+#> "ostta11g02240" "ostta12g01630" "ostta03g00190" "ostta08g04100" "ostta14g01980" "ostta03g01040"
 
 gene_of_interest_mean <- subset(
     phases.list.ld.clean$`GO:0016773`,
@@ -496,23 +499,12 @@ circular_dotplot(
 
 <figure>
 <img
-src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/ranked_contribution-1.png"
+src="https://github.com/ramosgonzmarc/GeneSCARAB/blob/main/man/figures/sd_dotplot-1.png/ranked_contribution-1.png"
 alt="Circular dotplot showing the gene whose removal exhibits the highest impact on the mean of the gene set." />
 <figcaption aria-hidden="true">Circular dotplot showing the gene whose
 removal exhibits the highest impact on the mean of the gene
 set.</figcaption>
 </figure>
-
-## External code
-
-Helper functions `HermansRasson2T`, `HermansRasson2PGroupedRad`,
-`RaoTestValue`, `RaoTestUngroupedRad`, `RaoPGroupedRad` and
-`KuiperPGroupedRad` are adapted from the corresponding code in
-<https://link.springer.com/article/10.1007/s00265-020-02881-6> and
-<https://link.springer.com/article/10.1186/s40462-019-0160-x> and are
-licensed under a Creative Commons Attribution 4.0 International License,
-a copy of which can be found
-[here](https://creativecommons.org/licenses/by/4.0/).
 
 ## References
 
@@ -567,7 +559,7 @@ Edinburgh, and Dublin Philosophical Magazine and Journal of Science,
 
 ``` r
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Debian GNU/Linux 12 (bookworm)
 #> 
@@ -587,29 +579,29 @@ sessionInfo()
 #> [1] stats4    stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] AnnotationDbi_1.75.0 IRanges_2.47.2       S4Vectors_0.51.3     Biobase_2.73.1       BiocGenerics_0.59.7  generics_0.1.4      
-#> [7] GeneSCARAB_0.99.0   
+#> [1] BiocStyle_2.41.0     AnnotationDbi_1.75.0 IRanges_2.47.2       S4Vectors_0.51.3     Biobase_2.73.1      
+#> [6] BiocGenerics_0.59.7  generics_0.1.4       GeneSCARAB_0.99.4   
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] Rdpack_2.6.6          DBI_1.3.0             rlang_1.2.0           magrittr_2.0.5        clue_0.3-68          
-#>   [6] GetoptLong_1.1.1      otel_0.2.0            matrixStats_1.5.0     e1071_1.7-17          compiler_4.6.1       
+#>   [6] GetoptLong_1.1.1      otel_0.2.0            matrixStats_1.5.0     e1071_1.7-17          compiler_4.6.2       
 #>  [11] RSQLite_3.53.2        png_0.1-9             vctrs_0.7.3           gsl_2.1-9             pkgconfig_2.0.3      
 #>  [16] shape_1.4.6.1         crayon_1.5.3          fastmap_1.2.0         MetBrewer_0.2.0       XVector_0.53.0       
 #>  [21] energy_1.7-12         Ckmeans.1d.dp_4.3.5   rmarkdown_2.31        bit_4.6.0             xfun_0.58            
 #>  [26] Rfast_2.1.5.2         cachem_1.1.0          rmio_0.4.0            jsonlite_2.0.0        blob_1.3.0           
-#>  [31] rangen_0.0.1          cluster_2.1.8.2       parallel_4.6.1        R6_2.6.1              RColorBrewer_1.1-3   
+#>  [31] rangen_0.0.1          cluster_2.1.8.3       parallel_4.6.2        R6_2.6.1              RColorBrewer_1.1-3   
 #>  [36] boot_1.3-32           Rcpp_1.1.1-1.1        Seqinfo_1.3.0         iterators_1.0.14      knitr_1.51           
 #>  [41] base64enc_0.1-6       OptCirClust_0.0.4     tidyselect_1.2.1      rnaturalearth_1.2.0   rstudioapi_0.19.0    
 #>  [46] yaml_2.3.12           doParallel_1.0.17     codetools_0.2-20      curl_7.1.0            tibble_3.3.1         
 #>  [51] KEGGREST_1.53.0       S7_0.2.2              evaluate_1.0.5        sf_1.1-1              units_1.0-1          
 #>  [56] proxy_0.4-29          RcppParallel_5.1.11-2 circlize_0.4.18       Biostrings_2.81.3     BiocManager_1.30.27  
-#>  [61] pillar_1.11.1         circular_0.5-2        KernSmooth_2.23-26    foreach_1.5.2         bigassertr_0.2.0     
-#>  [66] ggplot2_4.0.3         scales_1.4.0          BiocStyle_2.41.0      class_7.3-23          glue_1.8.1           
-#>  [71] CircMLE_0.3.0         tools_4.6.1           Directional_7.6       Rnanoflann_0.0.3      mvtnorm_1.4-1        
-#>  [76] rgl_1.3.36            cowplot_1.2.0         grid_4.6.1            plotrix_3.8-14        Rfast2_0.1.5.6       
-#>  [81] rbibutils_2.4.1       colorspace_2.1-2      flock_0.7             cli_3.6.6             zigg_0.0.2           
-#>  [86] bigparallelr_0.3.2    ComplexHeatmap_2.29.0 dplyr_1.2.1           gtable_0.3.6          digest_0.6.39        
-#>  [91] classInt_0.4-11       rjson_0.2.23          htmlwidgets_1.6.4     farver_2.1.2          memoise_2.0.1        
-#>  [96] htmltools_0.5.9       lifecycle_1.0.5       httr_1.4.8            GlobalOptions_0.1.4   GO.db_3.23.1         
-#> [101] bigstatsr_1.6.2       bit64_4.8.2
+#>  [61] pillar_1.11.1         circular_0.5-2        KernSmooth_2.23-27    foreach_1.5.2         bigassertr_0.2.0     
+#>  [66] ggplot2_4.0.3         scales_1.4.0          class_7.3-24          glue_1.8.1            CircMLE_0.3.0        
+#>  [71] tools_4.6.2           Directional_7.6       Rnanoflann_0.0.3      mvtnorm_1.4-1         rgl_1.3.36           
+#>  [76] cowplot_1.2.0         grid_4.6.2            plotrix_3.8-14        Rfast2_0.1.5.6        rbibutils_2.4.1      
+#>  [81] colorspace_2.1-2      flock_0.7             cli_3.6.6             zigg_0.0.2            bigparallelr_0.3.2   
+#>  [86] ComplexHeatmap_2.29.0 dplyr_1.2.1           gtable_0.3.6          digest_0.6.39         classInt_0.4-11      
+#>  [91] rjson_0.2.23          htmlwidgets_1.6.4     farver_2.1.2          memoise_2.0.1         htmltools_0.5.9      
+#>  [96] lifecycle_1.0.5       httr_1.4.8            GlobalOptions_0.1.4   GO.db_3.23.1          bigstatsr_1.6.2      
+#> [101] bit64_4.8.2
 ```

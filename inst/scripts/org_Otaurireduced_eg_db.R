@@ -6,7 +6,9 @@
 
 # Original annotation package org.Otauri.eg.db was download from
 # https://github.com/fran-romero-campero/AlgaeFUN/tree/master/packages/annotation_packages
-# and installed as source
+# and installed as source. It is licensed under a GPL-3.0 license. KEGG results 
+# are subjected to the conditions that can be found in 
+# https://www.genome.jp/kegg/legal.html.
 
 # To reduce its size, first only GO info was retained
 # Extract the original information and create table

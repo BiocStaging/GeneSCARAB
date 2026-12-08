@@ -49,15 +49,12 @@ of interest.
 
 GeneSCARAB can be installed as follows:
 
-```{r install, eval=FALSE}
+```{r install, include=TRUE, results="hide", message=FALSE, warning=FALSE, eval=FALSE}
 
-#This package is currently under review for inclusion in Bioconductor.
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
 
-#You can install the development version from GitHub (ramosgonzmarc/GeneSCARAB)
-if (!requireNamespace("remotes", quietly = TRUE))
-    install.packages("remotes")
-
-remotes::install_github("ramosgonzmarc/GeneSCARAB")
+BiocManager::install("GeneSCARAB")
 
 ```
 
@@ -67,7 +64,7 @@ The first step of this tutorial consist on loading the package
 and the associated data. The annotation package used in this tutorial 
 can be loaded using the `load_example_annot` function. 
 
-```{r setup}
+```{r setup, include=TRUE, results="hide", message=FALSE, warning=FALSE}
 library(GeneSCARAB)
 
 org_Otaurireduced_eg_db <- load_example_annot()
@@ -83,6 +80,14 @@ total_phases_table_sd <- data.frame(names = rownames(
     circa_table_genescarab[["sd.peak.time.hours"]]
 ))
 ```
+
+
+To use your own data derived from software such as MetaCycle, RAIN or
+CircaCompare, simply create a data.frame with a column named “names”
+containing the elements names (genes, proteins, metabolites, etc.) and a column
+named “phase” containing the numerical phases (in hours) determined by the 
+specific software, as shown in the previous example.
+
 
 The basic pipeline implemented in GeneSCARAB consists of taking an 
 annotation package, a table with the estimated phases for each gene,
@@ -101,7 +106,7 @@ marine phytoplankton" ([doi.org/10.1093/plcell/koaf033]
 
 We will first generate a subset of GOs using the annotation package.
 
-```{r gos_sel}
+```{r gos_sel, include=TRUE, results="hide", message=FALSE, warning=FALSE}
 functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
     keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
     columns = c("GID", "GO")
@@ -111,7 +116,7 @@ complete_gos <- complete_gos[!is.na(complete_gos)]
 
 set.seed(2345)
 subset_gos <- complete_gos[sample(
-    1:length(complete_gos), 50,
+    seq_along(complete_gos), 50,
     replace = FALSE
 )]
 ```
@@ -119,7 +124,7 @@ subset_gos <- complete_gos[sample(
 Then we generate a GO terms list with genes per GO term, including 
 ancestors of selected GO terms.
 
-```{r gos_list}
+```{r gos_list, include=TRUE, results="hide", message=FALSE, warning=FALSE}
 go.list.test <- create_gene_list_go(
     go_vector = subset_gos,
     org.package = org_Otaurireduced_eg_db,
@@ -131,7 +136,7 @@ We can use this list along with the total phase table to create a
 list of gene phases per GO for the short-day (SD) condition, and 
 clean it by removing GOs with no associated rhythmic genes.
 
-```{r phases_list}
+```{r phases_list, include=TRUE, results="hide", message=FALSE, warning=FALSE}
 phases.list.sd <- gene_list_to_phases(
     go.list.test,
     total_phases_table_sd
@@ -210,9 +215,8 @@ length(sd_rhythmic)
 ```
 
 We can plot these results with 3 different visualizations. Let's plot
-a sample of 8 biological processes. First a circular boxplot. This 
-function exports a png containing the plot. MetBrewer's palettes are
-used for coloring.
+a sample of 8 biological processes. First a circular boxplot.
+MetBrewer's palettes are used for coloring.
 
 ```{r sd_boxplot, fig.cap = "Circular boxplot showing the phase distribution of genes associated to some example GO terms."}
 ex_plots <- c(
@@ -225,7 +229,6 @@ circular_boxplot(plot_table_7,
 )
 ```
 
-
 GeneSCARAB also offers a circular dotplot visualization.
 
 ```{r sd_dotplot, fig.cap = "Circular dotplot showing the phase distribution of genes associated to some example GO terms."}
@@ -234,7 +237,6 @@ circular_dotplot(plot_phase_list_7,
     color.palette = "Tam"
 )
 ```
-
 
 And also circular histograms. `nbins` control the number of breaks.
 
@@ -245,7 +247,7 @@ circular_histogram(plot_phase_list_7, color.palette = "Tam", nbins = 48)
 Sets that reject uniformity based on HR or Rao but not by Rayleigh or 
 Kuiper are probably multimodal. These kind of GOs may be further analyzed
 using `multimodal_analysis` function. Taking advantage 
-of `r BiocStyle::CRANpkg("OptCirClust")` (Debnath & Song, 2021), it 
+of `r CRANpkg("OptCirClust")` (Debnath & Song, 2021), it 
 takes a phase table from an individual set, which has already been 
 determined to be non-uniform, and allows the user to identify its
 modality, identifying processes with 24, 12, and 8-hour periods. 
@@ -289,7 +291,7 @@ package) using the `create_gene_list_kegg` function instead of
 pathways based on whether they belong to bacteria, archaea, 
 plants, animals, fungi, or protists.
 
-```{r kegg_set}
+```{r kegg_set, include=TRUE, results="hide", message=FALSE, warning=FALSE}
 ko.list.test <- create_gene_list_kegg(
      ko_vector = "K10666", org.package = org_Otaurireduced_eg_db,
      ko_column = "KO", id_column = "GID", ko_prefix = "map",
@@ -423,7 +425,8 @@ of each element to the mean and circular dispersion of the complete
 group using leave-one-out and ranks them.
 
 ```{r gene_contribution}
-processes_for_gene_contribution <- rhythmic_gos[100:105]
+processes_for_gene_contribution <- c("GO:0016773", "GO:0016614", "GO:0015291",
+                                     "GO:0015297", "GO:0008169", "GO:0016788")
 gene_contributions <- gene_contribution_to_set(
     circa_result = go.circa.table.ld[processes_for_gene_contribution, ],
     phase_list = phases.list.ld.clean
@@ -457,19 +460,6 @@ circular_dotplot(
     color.palette = "Austria", tr.height = 0.15
 )
 ```
-
-
-## External code
-
-Helper functions `HermansRasson2T`, `HermansRasson2PGroupedRad`, 
-`RaoTestValue`, `RaoTestUngroupedRad`, `RaoPGroupedRad` and 
-`KuiperPGroupedRad` are adapted from the corresponding code in 
-https://link.springer.com/article/10.1007/s00265-020-02881-6 and 
-https://link.springer.com/article/10.1186/s40462-019-0160-x and are 
-licensed under a Creative Commons Attribution 4.0 International License, 
-a copy of which can be found 
-[here](https://creativecommons.org/licenses/by/4.0/).
-
 
 ## References
 

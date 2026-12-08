@@ -1,105 +1,57 @@
 library(testthat)
 library(GeneSCARAB)
+library(circular)
 
-test_that("multimodal_analysis returns a list", {
-    org_Otaurireduced_eg_db <- load_example_annot()
-    data("circa_table_genescarab")
-    total_phases_table_sd <- data.frame(
-        names = rownames(circa_table_genescarab),
-        phase = as.numeric(
-            circa_table_genescarab[["sd.peak.time.hours"]]
-        )
-    )
-    functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
-        keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
-        columns = c("GID", "GO")
-    )
-    complete_gos <- unique(functional_data$GO)
-    complete_gos <- complete_gos[!is.na(complete_gos)]
-    set.seed(2345)
-    subset_gos <- complete_gos[sample(seq_len(
-        length(complete_gos)
-    ), 50, replace = FALSE)]
-    go.list.test <- create_gene_list_go(
-        go_vector = subset_gos,
-        org.package = org_Otaurireduced_eg_db,
-        go_column = "GO", id_column = "GID"
-    )
-    phases.list.sd <- gene_list_to_phases(
-        go.list.test,
-        total_phases_table_sd
-    )
-    phases.list.sd.clean <- phases.list.sd[which(
-        sapply(phases.list.sd, nrow) != 0
-    )]
-    go.circa.table.sd <- complete_circular_table(
-        phase.list = phases.list.sd.clean,
-        hr.on.large.sets.th = 200,
-        force.hr.th = 0.04,
-        rao.on.large.sets.th = 200,
-        force.rao.th = 0.04,
-        iter.rao = 999, iter.hr = 999
-    )
-    multi_table <- go.circa.table.sd[which(
-        go.circa.table.sd$hr_p_value < 0.05 &
-            go.circa.table.sd$n > 2
-    ), ]
-    multi_go <- rownames(multi_table)[1]
-    phase_table_multi_go <- phases.list.sd.clean[[multi_go]]
-    multimodal_list <- multimodal_analysis(phase_table_multi_go)
-    expect_type(multimodal_list, "list")
+test_that("multimodal_analysis returns a list and returns an error if 
+phase_table does not contain a column named phase", {
+  set.seed(2345)
+  phases.list.sd.clean <- example_prep(complete = TRUE)
+  go.circa.table.sd <- complete_circular_table(
+    phase.list = phases.list.sd.clean,
+    hr.on.large.sets.th = 200,
+    force.hr.th = 0.04,
+    rao.on.large.sets.th = 200,
+    force.rao.th = 0.04,
+    iter.rao = 999, iter.hr = 999
+  )
+  multi_table <- go.circa.table.sd[which(
+    go.circa.table.sd$hr_p_value < 0.05 &
+      go.circa.table.sd$n > 2
+  ), ]
+  multi_go <- rownames(multi_table)[1]
+  phase_table_multi_go <- phases.list.sd.clean[[multi_go]]
+  multimodal_list <- multimodal_analysis(phase_table_multi_go)
+  expect_type(multimodal_list, "list")
+  
+  colnames(phase_table_multi_go) <- c("names", "phases")
+  expect_error(
+    multimodal_list <- multimodal_analysis(phase_table_multi_go),
+    "No column named phase detected in phase_table"
+  )
 })
 
-test_that("throws an error if phase_table does not contain a column
-          named phase", {
-    org_Otaurireduced_eg_db <- load_example_annot()
-    data("circa_table_genescarab")
-    total_phases_table_sd <- data.frame(
-        names = rownames(circa_table_genescarab),
-        phase = as.numeric(
-            circa_table_genescarab[["sd.peak.time.hours"]]
-        )
-    )
-    functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
-        keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
-        columns = c("GID", "GO")
-    )
-    complete_gos <- unique(functional_data$GO)
-    complete_gos <- complete_gos[!is.na(complete_gos)]
-    set.seed(2345)
-    subset_gos <- complete_gos[sample(seq_len(
-        length(complete_gos)
-    ), 50, replace = FALSE)]
-    go.list.test <- create_gene_list_go(
-        go_vector = subset_gos,
-        org.package = org_Otaurireduced_eg_db,
-        go_column = "GO", id_column = "GID"
-    )
-    phases.list.sd <- gene_list_to_phases(
-        go.list.test,
-        total_phases_table_sd
-    )
-    phases.list.sd.clean <- phases.list.sd[which(
-        sapply(phases.list.sd, nrow) != 0
-    )]
-    go.circa.table.sd <- complete_circular_table(
-        phase.list = phases.list.sd.clean,
-        hr.on.large.sets.th = 200,
-        force.hr.th = 0.04,
-        rao.on.large.sets.th = 200,
-        force.rao.th = 0.04,
-        iter.rao = 999, iter.hr = 999
-    )
-    multi_table <- go.circa.table.sd[which(
-        go.circa.table.sd$hr_p_value < 0.05 &
-            go.circa.table.sd$n > 2
-    ), ]
-    multi_go <- rownames(multi_table)[1]
-    phase_table_multi_go <- phases.list.sd.clean[[multi_go]]
-    colnames(phase_table_multi_go) <- c("names", "phases")
-
-    expect_error(
-        multimodal_list <- multimodal_analysis(phase_table_multi_go),
-        "No column named phase detected in phase_table"
-    )
+test_that("results are the expected based on a predefined bimodal distribution 
+of known means and variances", {
+  set.seed(123)
+  hours_1 <- rvonmises(
+    n = 20, mu = circular(16, units = "hours", template = "clock24"),
+    kappa = 5)
+  hours_2 <- rvonmises(
+    n = 20, mu = circular(4, units = "hours", template = "clock24"),
+    kappa = 5)
+  
+  table_multi <- data.frame(names = paste0("sample",seq_len(40)),
+                            phase = c(hours_1, hours_2))
+  
+  multi_list <- multimodal_analysis(table_multi)
+  
+  expect_equal(multi_list[["expected_modes"]], 2)
+  expect_lt(multi_list[["expected_p_value"]], 0.05)
+  expect_true(multi_list[["summary"]]["cluster_1","n"] > 17)
+  expect_true(multi_list[["summary"]]["cluster_2","n"] > 17)
+  expect_true(multi_list[["summary"]]["cluster_1","mean"] > 3 &&
+                multi_list[["summary"]]["cluster_1","mean"] < 5)
+  expect_true(multi_list[["summary"]]["cluster_2","mean"] > 15 &&
+                multi_list[["summary"]]["cluster_2","mean"] < 17)
 })
+

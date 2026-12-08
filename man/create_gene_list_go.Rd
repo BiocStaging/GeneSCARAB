@@ -4,7 +4,14 @@
 \alias{create_gene_list_go}
 \title{Creation of input lists for GO terms from an annotation package}
 \usage{
-create_gene_list_go(go_vector = c("all"), org.package, go_column, id_column)
+create_gene_list_go(
+  go_vector = c("all"),
+  org.package,
+  go_column,
+  id_column,
+  return.type = c("list", "GeneSetCollection"),
+  geneIdType = NULL
+)
 }
 \arguments{
 \item{go_vector}{GO terms vector to be included in the
@@ -17,10 +24,18 @@ complete set from the annotation package}
 \item{go_column}{GO term column name in the annotation package}
 
 \item{id_column}{Gene ID column name in the annotation package}
+
+\item{return.type}{Output format: a named list (default) or a
+GSEABase::GeneSetCollection. GSEABase is needed for the latter.}
+
+\item{geneIdType}{GSEABase gene identifier type for collection output,
+e.g. GSEABase::EntrezIdentifier(). NULL uses NullIdentifier; no identifier
+conversion is performed. Ignored for list output.}
 }
 \value{
 A list linking each GO term with the genes
 that share that annotation
+With return.type = 'GeneSetCollection', returns that class instead.
 }
 \description{
 Function to create a list of genes associated with each GO

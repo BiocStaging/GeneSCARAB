@@ -7,8 +7,8 @@
 gene_list_to_phases(gene.list, phase.table)
 }
 \arguments{
-\item{gene.list}{Process or gene sets list (as the output
-of create_gene_list_go and create_gene_list_kegg)}
+\item{gene.list}{Named list of gene ID vectors or a
+GSEABase::GeneSetCollection. IDs must match phase.table$names.}
 
 \item{phase.table}{Table showing acrophases for the
 complete gene set under study, stated in hours. It must have two

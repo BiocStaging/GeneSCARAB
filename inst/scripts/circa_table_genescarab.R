@@ -5,7 +5,8 @@
 # unveils photoperiodic plasticity in the molecular rhythms of marine 
 # phytoplankton" following the script provided by the authors in 
 # https://github.com/fran-romero-campero/SANDAL/blob/master/seasonal_and_diurnal_cycles_in_ostreococcus.Rmd,
-# which we will summarize here
+# which we will summarize here. The original dataset was license under a 
+# GPL-3.0 license.
 
 # First load expression data (downloaded from 
 # https://github.com/fran-romero-campero/SANDAL/blob/master/gene_expression.tsv)
