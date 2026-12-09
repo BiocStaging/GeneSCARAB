@@ -67,85 +67,82 @@
 #'
 #' Function to prepare shared code in functions' examples.
 #'
-#' @param grouped Whether to generate grouped example data for 
+#' @param grouped Whether to generate grouped example data for
 #' complete_circular_table_grouped(), logical
 #' @param comparison Whether to generate example data for test_two_dist(),
 #' logical
 #' @param complete Whether to generate example data for multimodal_analysis(),
 #' logical
-#' 
+#'
 #' @returns A list as that derived form gene_list_to_phases(). If comparison
 #' is set at TRUE, a list with two matching sublists are returned.
 #' @export
 #'
 #' @examples
 #' set.seed(2345)
-#' phases_list_clean <- example_prep(grouped = FALSE, 
-#' comparison = FALSE)
+#' phases_list_clean <- example_prep(
+#'     grouped = FALSE,
+#'     comparison = FALSE
+#' )
 #'
-example_prep <- function(grouped = FALSE, comparison = FALSE, complete = FALSE)
-{
-  org_Otaurireduced_eg_db <- load_example_annot()
-  utils::data("circa_table_genescarab")
-  
-  total_phases_table_sd <- data.frame(
-      names = rownames(circa_table_genescarab),
-      phase = as.numeric(circa_table_genescarab[["sd.peak.time.hours"]])
-  )
-  if(grouped)
-  {
+example_prep <- function(grouped = FALSE, comparison = FALSE, complete = FALSE) {
+    org_Otaurireduced_eg_db <- load_example_annot()
+    utils::data("circa_table_genescarab")
+
     total_phases_table_sd <- data.frame(
-        names = total_phases_table_sd$names,
-        phase = trunc(total_phases_table_sd$phase)
-    )
-  }
-  if(comparison)
-  {
-    total_phases_table_ld <- data.frame(
         names = rownames(circa_table_genescarab),
-        phase = as.numeric(
-            circa_table_genescarab[["ld.peak.time.hours"]]
+        phase = as.numeric(circa_table_genescarab[["sd.peak.time.hours"]])
+    )
+    if (grouped) {
+        total_phases_table_sd <- data.frame(
+            names = total_phases_table_sd$names,
+            phase = trunc(total_phases_table_sd$phase)
         )
+    }
+    if (comparison) {
+        total_phases_table_ld <- data.frame(
+            names = rownames(circa_table_genescarab),
+            phase = as.numeric(
+                circa_table_genescarab[["ld.peak.time.hours"]]
+            )
+        )
+    }
+    functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
+        keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
+        columns = c("GID", "GO")
     )
-  }
-  functional_data <- AnnotationDbi::select(org_Otaurireduced_eg_db,
-      keys = AnnotationDbi::keys(org_Otaurireduced_eg_db, keytype = "GID"),
-      columns = c("GID", "GO")
-  )
-  complete_gos <- unique(functional_data$GO)
-  complete_gos <- complete_gos[!is.na(complete_gos)]
-  subset_gos <- complete_gos[sample(
-      seq_len(length(complete_gos)), 50,
-      replace = FALSE
-  )]
-  go.list.test <- create_gene_list_go(
-      go_vector = subset_gos,
-      org.package = org_Otaurireduced_eg_db,
-      go_column = "GO", id_column = "GID"
-  )
-  phases.list.sd <- gene_list_to_phases(
-      go.list.test, total_phases_table_sd
-  )
-  if (complete)
-  {
-    return(phases.list.sd[which(
-      vapply(phases.list.sd, nrow, integer(1)) != 0
-    )])
-  }
-  phases.list.sd.clean <- phases.list.sd[which(
-    vapply(phases.list.sd, nrow, integer(1)) != 0
-  )][seq_len(3)]
-  if (comparison)
-  {
-    phases.list.ld <- gene_list_to_phases(
-      go.list.test, total_phases_table_ld
+    complete_gos <- unique(functional_data$GO)
+    complete_gos <- complete_gos[!is.na(complete_gos)]
+    subset_gos <- complete_gos[sample(
+        seq_len(length(complete_gos)), 50,
+        replace = FALSE
+    )]
+    go.list.test <- create_gene_list_go(
+        go_vector = subset_gos,
+        org.package = org_Otaurireduced_eg_db,
+        go_column = "GO", id_column = "GID"
     )
-    phases.list.ld.clean <- phases.list.ld[which(
-      vapply(phases.list.ld, nrow, integer(1)) != 0
-    )][names(phases.list.sd.clean)]
-    return(list(list_sd = phases.list.sd.clean, list_ld = phases.list.ld.clean))
-  }
-  return(phases.list.sd.clean)
+    phases.list.sd <- gene_list_to_phases(
+        go.list.test, total_phases_table_sd
+    )
+    if (complete) {
+        return(phases.list.sd[which(
+            vapply(phases.list.sd, nrow, integer(1)) != 0
+        )])
+    }
+    phases.list.sd.clean <- phases.list.sd[which(
+        vapply(phases.list.sd, nrow, integer(1)) != 0
+    )][seq_len(3)]
+    if (comparison) {
+        phases.list.ld <- gene_list_to_phases(
+            go.list.test, total_phases_table_ld
+        )
+        phases.list.ld.clean <- phases.list.ld[which(
+            vapply(phases.list.ld, nrow, integer(1)) != 0
+        )][names(phases.list.sd.clean)]
+        return(list(list_sd = phases.list.sd.clean, list_ld = phases.list.ld.clean))
+    }
+    return(phases.list.sd.clean)
 }
 
 utils::globalVariables("circa_table_genescarab")
@@ -153,83 +150,84 @@ utils::globalVariables("circa_table_genescarab")
 #' Simulate values for permutation in grouped data operations
 #'
 #' Function to simulate the values in the different permutations for p values
-#' calculation in grouped data, allowing for parallel backend via future 
+#' calculation in grouped data, allowing for parallel backend via future
 #' framework
-#' 
+#'
 #' Assisted-by: Claude
 #'
 #' @param iter Number of iterations
 #' @param FUN Function to generate the data from
-#' 
+#'
 #' @returns Simulated values, numeric
-#' 
+#'
 #' @noRd
 #'
 .simulation_values <- function(iter, FUN) {
-  if (length(iter) != 1L || !is.numeric(iter) || is.na(iter) ||
-      !is.finite(iter) || iter < 1 || iter != floor(iter)) {
-    stop("iter must be a positive whole number.")
-  }
-  if (isTRUE(getOption("GeneSCARAB.use_future", FALSE))) {
-    if (!requireNamespace("future.apply", quietly = TRUE)) {
-      stop("Install future.apply to use GeneSCARAB.use_future.")
+    if (length(iter) != 1L || !is.numeric(iter) || is.na(iter) ||
+        !is.finite(iter) || iter < 1 || iter != floor(iter)) {
+        stop("iter must be a positive whole number.")
     }
-    return(future.apply::future_vapply(
-      seq_len(iter), FUN, numeric(1), future.seed = TRUE
-    ))
-  }
-  vapply(seq_len(iter), FUN, numeric(1))
+    if (isTRUE(getOption("GeneSCARAB.use_future", FALSE))) {
+        if (!requireNamespace("future.apply", quietly = TRUE)) {
+            stop("Install future.apply to use GeneSCARAB.use_future.")
+        }
+        return(future.apply::future_vapply(
+            seq_len(iter), FUN, numeric(1),
+            future.seed = TRUE
+        ))
+    }
+    vapply(seq_len(iter), FUN, numeric(1))
 }
 
 #' Calculate p values for grouped data
 #'
 #' Function to apply the different statistics to grouped data by permutation
-#' 
+#'
 #' Code copied from: https://doi.org/10.1007/s00265-020-02881-6
 #' It was published under a CC BY 4.0 license
-#' 
+#'
 #'
 #' @param sample Data points in radians
 #' @param m Number of bins
 #' @param iter Number of iterations
 #' @param statistic Test statistic function to apply
-#' 
+#'
 #' @returns The p-value for the test
-#' 
+#'
 #' @noRd
 #'
 .grouped_uniformity_p <- function(sample, m, iter, statistic) {
-  k <- (m^2) / (pi^2)
-  sample <- circular::circular(sample)
-  sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
-  sample <- ifelse((sample < (0)), (sample + (2 * pi)), sample)
-  sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
-  sample <- ifelse((sample < (0)), (sample + (2 * pi)), sample)
-  n <- length(sample)
-  testset <- .simulation_values(iter, function(f) {
-    data1 <- circular::rcircularuniform(
-      n,
-      control.circular = list(units = "radians")
-    )
-    data1 <- trunc(data1 * m / (2 * pi))
-    data1 <- data1 * 2 * pi / m
-    errorsamp <- circular::rvonmises(n, 0, k, control.circular = list(
-      units =
-        "radians"
+    k <- (m^2) / (pi^2)
+    sample <- circular::circular(sample)
+    sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
+    sample <- ifelse((sample < (0)), (sample + (2 * pi)), sample)
+    sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
+    sample <- ifelse((sample < (0)), (sample + (2 * pi)), sample)
+    n <- length(sample)
+    testset <- .simulation_values(iter, function(f) {
+        data1 <- circular::rcircularuniform(
+            n,
+            control.circular = list(units = "radians")
+        )
+        data1 <- trunc(data1 * m / (2 * pi))
+        data1 <- data1 * 2 * pi / m
+        errorsamp <- circular::rvonmises(n, 0, k, control.circular = list(
+            units =
+                "radians"
+        ))
+        data1 <- data1 + errorsamp
+        data1 <- ifelse((data1 > (2 * pi)), (data1 - (2 * pi)), data1)
+        statistic(data1)
+    })
+    errorsamp2 <- circular::rvonmises(n, 0, k, control.circular = list(
+        units =
+            "radians"
     ))
-    data1 <- data1 + errorsamp
-    data1 <- ifelse((data1 > (2 * pi)), (data1 - (2 * pi)), data1)
-    statistic(data1)
-  })
-  errorsamp2 <- circular::rvonmises(n, 0, k, control.circular = list(
-    units =
-      "radians"
-  ))
-  sample <- sample + errorsamp2
-  sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
-  Tsample <- statistic(sample)
-  p <- sum(testset >= Tsample) / (iter + 1)
-  return(p)
+    sample <- sample + errorsamp2
+    sample <- ifelse((sample > (2 * pi)), (sample - (2 * pi)), sample)
+    Tsample <- statistic(sample)
+    p <- sum(testset >= Tsample) / (iter + 1)
+    return(p)
 }
 
 #' Critical value calculation for HR test
@@ -238,7 +236,7 @@ utils::globalVariables("circa_table_genescarab")
 #' as implemented in the article "Grouped circular data
 #' in biology: advice for effectively implementing statistical procedures"
 #' https://doi.org/10.1007/s00265-020-02881-6.
-#' 
+#'
 #' Code copied from: https://doi.org/10.1007/s00265-020-02881-6
 #' It was published under a CC BY 4.0 license
 #' Assisted-by: Claude
@@ -246,7 +244,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param sample Data points in radians
 #'
 #' @returns The critical value for the test
-#' 
+#'
 #' @noRd
 #'
 .HermansRasson2T <- function(sample) {
@@ -268,7 +266,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param iter Number of iterations
 #'
 #' @returns The p-value for the test
-#' 
+#'
 #' @noRd
 #'
 .HermansRasson2PGroupedRad <- function(sample, m, iter = 9999) {
@@ -281,14 +279,14 @@ utils::globalVariables("circa_table_genescarab")
 #' Rao's spacing test as implemented in the article "Grouped
 #' circular data in biology: advice for effectively implementing
 #' statistical procedures" https://doi.org/10.1007/s00265-020-02881-6.
-#' 
+#'
 #' Code copied from: https://doi.org/10.1007/s00265-020-02881-6
 #' It was published under a CC BY 4.0 license
 #'
 #' @param sample Data points in radians
 #'
 #' @returns The critical value for the test
-#' 
+#'
 #' @noRd
 #'
 .RaoTestValue <- function(sample) {
@@ -311,7 +309,7 @@ utils::globalVariables("circa_table_genescarab")
 #' limitations: a simulation-based Rao’s spacing
 #' test for non-continuous data"
 #' https://doi.org/10.1186/s40462-019-0160-x.
-#' 
+#'
 #' Code copied from: https://doi.org/10.1186/s40462-019-0160-x
 #' It was published under a CC BY 4.0 license
 #'
@@ -319,7 +317,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param iter Number of iterations
 #'
 #' @returns The p-value for the test
-#' 
+#'
 #' @noRd
 #'
 .RaoTestUngroupedRad <- function(sample, iter = 9999) {
@@ -354,7 +352,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param iter Number of iterations
 #'
 #' @returns The p-value for the test
-#' 
+#'
 #' @noRd
 #'
 .RaoPGroupedRad <- function(sample, m, iter = 9999) {
@@ -375,7 +373,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param iter Number of iterations
 #'
 #' @returns The p-value for the test
-#' 
+#'
 #' @noRd
 #'
 .KuiperPGroupedRad <- function(sample, m, iter = 9999) {
@@ -386,65 +384,67 @@ utils::globalVariables("circa_table_genescarab")
 #'
 #' Helper function that normalize input, accepting GeneSetCollection objects
 #' in addition to named lists.
-#' 
+#'
 #' Assisted-by: Claude
 #'
 #' @param x A named list or GeneSetCollection object
 #'
 #' @returns A list of gene IDs
-#' 
+#'
 #' @noRd
 #'
 .as_gene_list <- function(x) {
-  if (methods::is(x, "GeneSetCollection")) {
-    if (!requireNamespace("GSEABase", quietly = TRUE)) {
-      stop("Install GSEABase to use GeneSetCollection objects.")
+    if (methods::is(x, "GeneSetCollection")) {
+        if (!requireNamespace("GSEABase", quietly = TRUE)) {
+            stop("Install GSEABase to use GeneSetCollection objects.")
+        }
+        x <- GSEABase::geneIds(x)
     }
-    x <- GSEABase::geneIds(x)
-  }
-  if (!is.list(x) || is.data.frame(x)) {
-    stop("gene.list must be a named list or a GeneSetCollection.")
-  }
-  if (length(x) && (is.null(names(x)) || anyNA(names(x)) ||
-                    any(!nzchar(names(x))) || anyDuplicated(names(x)))) {
-    stop("Gene sets must have unique, non-empty names.")
-  }
-  valid <- vapply(x, function(ids) {
-    is.null(ids) || ((is.character(ids) || is.numeric(ids)) &&
-                       is.null(dim(ids)) && !anyNA(ids))
-  }, logical(1))
-  if (!all(valid)) {
-    stop("Each gene set must contain a vector of non-missing gene IDs.")
-  }
-  lapply(x, function(ids) unique(as.character(ids)))
+    if (!is.list(x) || is.data.frame(x)) {
+        stop("gene.list must be a named list or a GeneSetCollection.")
+    }
+    if (length(x) && (is.null(names(x)) || anyNA(names(x)) ||
+        any(!nzchar(names(x))) || anyDuplicated(names(x)))) {
+        stop("Gene sets must have unique, non-empty names.")
+    }
+    valid <- vapply(x, function(ids) {
+        is.null(ids) || ((is.character(ids) || is.numeric(ids)) &&
+            is.null(dim(ids)) && !anyNA(ids))
+    }, logical(1))
+    if (!all(valid)) {
+        stop("Each gene set must contain a vector of non-missing gene IDs.")
+    }
+    lapply(x, function(ids) unique(as.character(ids)))
 }
 
 #' GeneSetCollection conversor for gene sets output
 #'
 #' Helper function that convert gene set outputs to either named lists or
 #' GeneSetCollection objects.
-#' 
+#'
 #' Assisted-by: Claude
 #'
 #' @param x List to be converted
 #' @param return.type Desired output format. One of "list", "GeneSetCollection"
 #' @param geneIdType Gene IDs class
 #'
-#' @returns Either a named list or a GeneSetCollection object, depending on 
+#' @returns Either a named list or a GeneSetCollection object, depending on
 #' return.type
-#' 
+#'
 #' @noRd
 #'
 .gene_list_output <- function(x, return.type, geneIdType = NULL) {
-  if (return.type == "list") return(x)
-  if (!requireNamespace("GSEABase", quietly = TRUE)) {
-    stop("Install GSEABase for return.type = 'GeneSetCollection'.")
-  }
-  x <- .as_gene_list(x)
-  if (is.null(geneIdType)) geneIdType <- GSEABase::NullIdentifier()
-  GSEABase::GeneSetCollection(lapply(names(x), function(id) {
-    GSEABase::GeneSet(x[[id]], setName = id, geneIdType = geneIdType)
-  }))
+    if (return.type == "list") {
+        return(x)
+    }
+    if (!requireNamespace("GSEABase", quietly = TRUE)) {
+        stop("Install GSEABase for return.type = 'GeneSetCollection'.")
+    }
+    x <- .as_gene_list(x)
+    if (is.null(geneIdType)) geneIdType <- GSEABase::NullIdentifier()
+    GSEABase::GeneSetCollection(lapply(names(x), function(id) {
+        GSEABase::GeneSet(x[[id]], setName = id, geneIdType = geneIdType)
+    }))
 }
 
 #' Extraction of all ancestors of a given GO terms vector
@@ -456,7 +456,7 @@ utils::globalVariables("circa_table_genescarab")
 #' complete set from the annotation package
 #'
 #' @returns A vector containing ancestors of GO terms
-#' 
+#'
 #' @noRd
 #'
 .get_ancestor_for_gene_lists <- function(go_vector) {
@@ -500,18 +500,18 @@ utils::globalVariables("circa_table_genescarab")
 #' @param go_vector GO terms vector to be included in the
 #' analysis, along with their ancestors. "all" takes the
 #' complete set from the annotation package
-#' @param org.package OrgDb object from species annotation package 
+#' @param org.package OrgDb object from species annotation package
 #' (*.db)
 #' @param go_column GO term column name in the annotation package
 #' @param id_column Gene ID column name in the annotation package
 #'
 #' @returns A data.frame showing GO terms per gene as appear
 #' in the annotation package
-#' 
+#'
 #' @noRd
 #'
 .input_create_gene_list_go <- function(go_vector, org.package,
-                                      go_column, id_column) {
+                                       go_column, id_column) {
     if (!is.character(go_vector)) {
         stop("Input must be a vector of GO terms as characters.")
     }
@@ -545,7 +545,7 @@ utils::globalVariables("circa_table_genescarab")
 #' @param go_vector GO terms vector to be included in the
 #' analysis, along with their ancestors. "all" takes the
 #' complete set from the annotation package
-#' @param org.package OrgDb object from species annotation package 
+#' @param org.package OrgDb object from species annotation package
 #' (*.db)
 #' @param go_column GO term column name in the annotation package
 #' @param id_column Gene ID column name in the annotation package
@@ -572,7 +572,7 @@ create_gene_list_go <- function(go_vector = c("all"),
                                 org.package,
                                 go_column,
                                 id_column,
-    return.type = c("list", "GeneSetCollection"), geneIdType = NULL) {
+                                return.type = c("list", "GeneSetCollection"), geneIdType = NULL) {
     return.type <- match.arg(return.type)
     functional_data <- .input_create_gene_list_go(
         go_vector, org.package, go_column, id_column
@@ -586,13 +586,16 @@ create_gene_list_go <- function(go_vector = c("all"),
     query_vec_ancestors <- c(go_vec_ancestors, go_vector)
     query_vec_ancestors <- unique(query_vec_ancestors)
     bp_offspring <- BiocGenerics::mget(
-        query_vec_ancestors, GO.db::GOBPOFFSPRING, ifnotfound = NA
+        query_vec_ancestors, GO.db::GOBPOFFSPRING,
+        ifnotfound = NA
     )
     mf_offspring <- BiocGenerics::mget(
-        query_vec_ancestors, GO.db::GOMFOFFSPRING, ifnotfound = NA
+        query_vec_ancestors, GO.db::GOMFOFFSPRING,
+        ifnotfound = NA
     )
     cc_offspring <- BiocGenerics::mget(
-        query_vec_ancestors, GO.db::GOCCOFFSPRING, ifnotfound = NA
+        query_vec_ancestors, GO.db::GOCCOFFSPRING,
+        ifnotfound = NA
     )
     # Iterate and get genes for each parental based in its offspring GO
     l_offspring <- list(bp_offspring, mf_offspring, cc_offspring)
@@ -601,7 +604,8 @@ create_gene_list_go <- function(go_vector = c("all"),
         FUN = c, lapply(l_offspring, `[`, l_offspring_keys)
     )), l_offspring_keys)
     go_offspring_clean <- lapply(go_offspring, function(x) {
-        x[!is.na(x)]})
+        x[!is.na(x)]
+    })
     go_offspring_comp <- mapply(
         function(x, y) {
             c(x, y)
@@ -620,7 +624,7 @@ create_gene_list_go <- function(go_vector = c("all"),
 #' Managing KEGG queries
 #'
 #' Helper function to keep KEGG queries within the 500-identifier limit.
-#' 
+#'
 #' Assisted-by: Claude
 #'
 #' @param target Target database
@@ -633,16 +637,16 @@ create_gene_list_go <- function(go_vector = c("all"),
 #' @noRd
 #'
 .kegg_link_batches <- function(target, ids, link = KEGGREST::keggLink) {
-  ids <- unique(as.character(ids))
-  ids <- ids[!is.na(ids) & nzchar(ids)]
-  if (!length(ids)) {
-    return(stats::setNames(character(), character()))
-  }
-  batches <- split(ids, ceiling(seq_along(ids) / 500))
-  # Unname the outer list so unlist preserves KEGG's original source names.
-  unlist(unname(lapply(batches, function(batch) {
-    link(target, paste(batch, collapse = "+"))
-  })), use.names = TRUE)
+    ids <- unique(as.character(ids))
+    ids <- ids[!is.na(ids) & nzchar(ids)]
+    if (!length(ids)) {
+        return(stats::setNames(character(), character()))
+    }
+    batches <- split(ids, ceiling(seq_along(ids) / 500))
+    # Unname the outer list so unlist preserves KEGG's original source names.
+    unlist(unname(lapply(batches, function(batch) {
+        link(target, paste(batch, collapse = "+"))
+    })), use.names = TRUE)
 }
 
 #' Input checking for create_gene_list_kegg
@@ -654,7 +658,7 @@ create_gene_list_go <- function(go_vector = c("all"),
 #' @param ko_vector KO vector to be included in the analysis,
 #' along with their pathways ancestors. "all" takes the
 #' complete set from the annotation package
-#' @param org.package OrgDb object from species annotation package 
+#' @param org.package OrgDb object from species annotation package
 #' (*.db)
 #' @param ko_column KO column name in the annotation package
 #' @param id_column Gene ID column name in the annotation package
@@ -670,8 +674,8 @@ create_gene_list_go <- function(go_vector = c("all"),
 #' @noRd
 #'
 .input_create_gene_list_kegg <- function(ko_vector = c("all"), org.package,
-                                        ko_column, id_column, ko_prefix = "map",
-                                        species = "all") {
+                                         ko_column, id_column, ko_prefix = "map",
+                                         species = "all") {
     if (!is.character(ko_vector)) {
         stop("Input must be a vector of KO terms as characters.")
     }
@@ -716,8 +720,7 @@ create_gene_list_go <- function(go_vector = c("all"),
 #'
 #' @noRd
 #'
-.pathways_from_kos <- function(ko_vector, ko_prefix)
-{
+.pathways_from_kos <- function(ko_vector, ko_prefix) {
     ko_prefix <- match.arg(ko_prefix, c("map", "ko"))
     present_pathways <- .kegg_link_batches("pathway", ko_vector)
     unique_pathways <- unique(unname(present_pathways))
@@ -738,7 +741,7 @@ create_gene_list_go <- function(go_vector = c("all"),
 #' @param ko_vector KO vector to be included in the analysis,
 #' along with their pathways ancestors. "all" takes the
 #' complete set from the annotation package
-#' @param org.package OrgDb object from species annotation package 
+#' @param org.package OrgDb object from species annotation package
 #' (*.db)
 #' @param ko_column KO column name in the annotation package
 #' @param id_column Gene ID column name in the annotation package
@@ -769,7 +772,7 @@ create_gene_list_go <- function(go_vector = c("all"),
 create_gene_list_kegg <- function(ko_vector = c("all"), org.package,
                                   ko_column, id_column, ko_prefix = "map",
                                   species = "all",
-    return.type = c("list", "GeneSetCollection"), geneIdType = NULL) {
+                                  return.type = c("list", "GeneSetCollection"), geneIdType = NULL) {
     return.type <- match.arg(return.type)
     species <- match.arg(species, c(
         "all", "bacteria", "archaea", "animals", "plants", "fungi", "protists"
@@ -895,7 +898,7 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' @noRd
 #'
 .table_builder <- function(circa_summary, circa_var, circa_kuiper,
-                          circa_ray, circa_hr, circa_rao) {
+                           circa_ray, circa_hr, circa_rao) {
     circa_table <- data.frame(
         n = circa_summary["n"],
         first = circa_summary["1st Qu."] * 12 / pi,
@@ -921,7 +924,7 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' @param circa_vector Phases vector in hours
 #'
 #' @returns An error if input is not adequate
-#' 
+#'
 #' @noRd
 #'
 .input_create_circular_table <- function(circa_vector) {
@@ -956,14 +959,14 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' computation (n); mean, rho, variance, first,
 #' second and third quantiles of the circular distribution
 #' in hours; and p-values for each of the four tests
-#' 
+#'
 #' @noRd
 #'
 .create_circular_table <- function(circa_vector, hr.on.large.sets.th = 400,
-                                  iter.hr = 999, force.hr.th = 0.05,
-                                  rao.on.large.sets.th = 400,
-                                  iter.rao = 999,
-                                  force.rao.th = 0.05) {
+                                   iter.hr = 999, force.hr.th = 0.05,
+                                   rao.on.large.sets.th = 400,
+                                   iter.rao = 999,
+                                   force.rao.th = 0.05) {
     .input_create_circular_table(circa_vector)
     circa_radians <- circular::circular(circa_vector * pi / 12)
     circa_summary <- summary(circa_radians)
@@ -1037,27 +1040,30 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' computation (n); mean, rho, variance, first, second and third
 #' quartiles of the circular distribution in hours; and
 #'  p-values for each of the four tests
-#'  
+#'
 #' @noRd
 #'
 .create_circular_table_grouped <- function(circa_vector, n_bins,
-                                          hr.on.large.sets.th = 400,
-                                          iter.hr = 999, force.hr.th = 0.05,
-                                          rao.on.large.sets.th = 400,
-                                          iter.rao = 999, force.rao.th = 0.05,
-                                          kuiper.on.large.sets.th = 400,
-                                          iter.kuiper = 999,
-                                          force.kuiper.th = 0.05) {
+                                           hr.on.large.sets.th = 400,
+                                           iter.hr = 999, force.hr.th = 0.05,
+                                           rao.on.large.sets.th = 400,
+                                           iter.rao = 999, force.rao.th = 0.05,
+                                           kuiper.on.large.sets.th = 400,
+                                           iter.kuiper = 999,
+                                           force.kuiper.th = 0.05) {
     .input_create_circular_table(circa_vector)
     circa_radians <- circular::circular(circa_vector * pi / 12)
     circa_summary <- summary(circa_radians)
     circa_var <- circular::var.circular(circa_radians)
     circa_ray <- circular::rayleigh.test(
-        circa_radians, mu = circular::circular(circa_summary["Mean"])
+        circa_radians,
+        mu = circular::circular(circa_summary["Mean"])
     )$p.value
-    if (is.na(circa_ray)) { circa_ray <- 1
+    if (is.na(circa_ray)) {
+        circa_ray <- 1
     }
-    if (iter.kuiper == 0) {circa_kuiper <- NA
+    if (iter.kuiper == 0) {
+        circa_kuiper <- NA
     } else if (isTRUE(circa_ray <= force.kuiper.th)) {
         circa_kuiper <- NA
     } else if (isTRUE(length(circa_radians) >= kuiper.on.large.sets.th)) {
@@ -1065,16 +1071,22 @@ gene_list_to_phases <- function(gene.list, phase.table) {
     } else {
         circa_kuiper <- .KuiperPGroupedRad(circa_radians,
             m = n_bins, iter = iter.kuiper
-        )}
-    if (iter.hr == 0) {circa_hr <- NA
+        )
+    }
+    if (iter.hr == 0) {
+        circa_hr <- NA
     } else if (isTRUE(circa_ray <= force.hr.th ||
-        circa_kuiper <= force.hr.th)) { circa_hr <- NA
+        circa_kuiper <= force.hr.th)) {
+        circa_hr <- NA
     } else if (isTRUE(length(circa_radians) >= hr.on.large.sets.th)) {
         circa_hr <- NA
-    } else { circa_hr <- .HermansRasson2PGroupedRad(circa_radians,
+    } else {
+        circa_hr <- .HermansRasson2PGroupedRad(circa_radians,
             m = n_bins, iter = iter.hr
-        )}
-    if (iter.rao == 0) { circa_rao <- NA
+        )
+    }
+    if (iter.rao == 0) {
+        circa_rao <- NA
     } else if (isTRUE(circa_kuiper <= force.rao.th ||
         circa_ray <= force.rao.th || circa_hr <= force.rao.th)) {
         circa_rao <- NA
@@ -1082,8 +1094,10 @@ gene_list_to_phases <- function(gene.list, phase.table) {
         circa_rao <- NA
     } else {
         circa_rao <- .RaoPGroupedRad(
-            circa_radians, m = n_bins, iter = iter.rao
-        )}
+            circa_radians,
+            m = n_bins, iter = iter.rao
+        )
+    }
     circa_table <- .table_builder(
         circa_summary, circa_var, circa_kuiper, circa_ray, circa_hr, circa_rao
     )
@@ -1100,7 +1114,7 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' the output of gene_list_to_phases
 #'
 #' @returns An error if input is not adequate
-#' 
+#'
 #' @noRd
 #'
 .input_complete_circular_table <- function(phase.list) {
@@ -1120,11 +1134,11 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #' Constructor for complete_circular_table and complete_circular_table_grouped
 #'
 #' Helper function for making the calculations of complete_circular_table and
-#' complete_circular_table_grouped#' 
+#' complete_circular_table_grouped#'
 #'
 #' @param phase.list Phases list in the same format as
 #' the output of gene_list_to_phases
-#' @param table.fun Function to create the table, distinguishing between 
+#' @param table.fun Function to create the table, distinguishing between
 #' grouped and ungrouped data
 #' @param ... Additional arguments passed to complete_circular_table or
 #' complete_circular_table_grouped
@@ -1134,45 +1148,46 @@ gene_list_to_phases <- function(gene.list, phase.table) {
 #'  rho, variance, first, second and third quantiles of the
 #'  circular distribution in hours; p-values and adjusted
 #'   p-values for each of the four tests
-#' 
+#'
 #' @noRd
 #'
 .complete_circular_table_impl <- function(phase.list, table.fun, ...) {
-  .input_complete_circular_table(phase.list)
-  go_circa_res <- lapply(phase.list, function(x) table.fun(x$phase, ...))
-  go_circa_num <- t(vapply(go_circa_res, function(x) {
-    unlist(x[seq_len(7)])
-  }, numeric(7)))
-  go_circa_kuiper <- vapply(go_circa_res, function(x) {
-    unlist(x[8])
-  }, numeric(1))
-  kuiper_bh <- stats::p.adjust(go_circa_kuiper, method = "BH")
-  go_circa_ray <- vapply(go_circa_res, function(x) {
-    unlist(x[9])
-  }, numeric(1))
-  ray_bh <- stats::p.adjust(go_circa_ray, method = "BH")
-  go_circa_hr <- vapply(go_circa_res, function(x) {
-    unlist(x[10])
-  }, numeric(1))
-  rh_bh <- stats::p.adjust(go_circa_hr, method = "BH")
-  go_circa_rao <- vapply(go_circa_res, function(x) {
-    unlist(x[11])
-  }, numeric(1))
-  rao_bh <- stats::p.adjust(go_circa_rao, method = "BH")
-  go_circa_table <- data.frame(
-    go_circa_num, kuiper_p_value = go_circa_kuiper,
-    kuiper_p_value_adj = kuiper_bh,
-    rayleigh_p_value = go_circa_ray,
-    rayleigh_p_value_adj = ray_bh,
-    hr_p_value = go_circa_hr, hr_p_value_adj = rh_bh,
-    rao_p_value = go_circa_rao, rao_p_value_adj = rao_bh
-  )
-  rownames(go_circa_table) <- names(phase.list)
-  pos_res <- apply(go_circa_table[, 2:5], MARGIN = 2, function(x) {
-    ifelse(as.numeric(x) < 0, 24 + as.numeric(x), as.numeric(x))
-  })
-  go_circa_table[, 2:5] <- pos_res
-  return(go_circa_table)
+    .input_complete_circular_table(phase.list)
+    go_circa_res <- lapply(phase.list, function(x) table.fun(x$phase, ...))
+    go_circa_num <- t(vapply(go_circa_res, function(x) {
+        unlist(x[seq_len(7)])
+    }, numeric(7)))
+    go_circa_kuiper <- vapply(go_circa_res, function(x) {
+        unlist(x[8])
+    }, numeric(1))
+    kuiper_bh <- stats::p.adjust(go_circa_kuiper, method = "BH")
+    go_circa_ray <- vapply(go_circa_res, function(x) {
+        unlist(x[9])
+    }, numeric(1))
+    ray_bh <- stats::p.adjust(go_circa_ray, method = "BH")
+    go_circa_hr <- vapply(go_circa_res, function(x) {
+        unlist(x[10])
+    }, numeric(1))
+    rh_bh <- stats::p.adjust(go_circa_hr, method = "BH")
+    go_circa_rao <- vapply(go_circa_res, function(x) {
+        unlist(x[11])
+    }, numeric(1))
+    rao_bh <- stats::p.adjust(go_circa_rao, method = "BH")
+    go_circa_table <- data.frame(
+        go_circa_num,
+        kuiper_p_value = go_circa_kuiper,
+        kuiper_p_value_adj = kuiper_bh,
+        rayleigh_p_value = go_circa_ray,
+        rayleigh_p_value_adj = ray_bh,
+        hr_p_value = go_circa_hr, hr_p_value_adj = rh_bh,
+        rao_p_value = go_circa_rao, rao_p_value_adj = rao_bh
+    )
+    rownames(go_circa_table) <- names(phase.list)
+    pos_res <- apply(go_circa_table[, 2:5], MARGIN = 2, function(x) {
+        ifelse(as.numeric(x) < 0, 24 + as.numeric(x), as.numeric(x))
+    })
+    go_circa_table[, 2:5] <- pos_res
+    return(go_circa_table)
 }
 
 #' Creation of the circular table and deviation
@@ -1226,9 +1241,9 @@ complete_circular_table <- function(phase.list,
     .complete_circular_table_impl(
         phase.list, .create_circular_table,
         hr.on.large.sets.th = hr.on.large.sets.th,
-            iter.hr = iter.hr, force.hr.th = force.hr.th,
-            rao.on.large.sets.th = rao.on.large.sets.th,
-            iter.rao = iter.rao, force.rao.th = force.rao.th
+        iter.hr = iter.hr, force.hr.th = force.hr.th,
+        rao.on.large.sets.th = rao.on.large.sets.th,
+        iter.rao = iter.rao, force.rao.th = force.rao.th
     )
 }
 
@@ -1280,7 +1295,7 @@ complete_circular_table <- function(phase.list,
 #'     force.rao.th = 0.04,
 #'     iter.rao = 999, iter.hr = 999
 #' )
-#' 
+#'
 complete_circular_table_grouped <- function(phase.list, n_bins,
                                             hr.on.large.sets.th = 400,
                                             iter.hr = 999, force.hr.th = 0.05,
@@ -1292,12 +1307,12 @@ complete_circular_table_grouped <- function(phase.list, n_bins,
     .complete_circular_table_impl(
         phase.list, .create_circular_table_grouped,
         n_bins = n_bins,
-            hr.on.large.sets.th = hr.on.large.sets.th,
-            iter.hr = iter.hr, force.hr.th = force.hr.th,
-            rao.on.large.sets.th = rao.on.large.sets.th,
-            iter.rao = iter.rao, force.rao.th = force.rao.th,
-            kuiper.on.large.sets.th = kuiper.on.large.sets.th,
-            iter.kuiper = iter.kuiper, force.kuiper.th = force.kuiper.th
+        hr.on.large.sets.th = hr.on.large.sets.th,
+        iter.hr = iter.hr, force.hr.th = force.hr.th,
+        rao.on.large.sets.th = rao.on.large.sets.th,
+        iter.rao = iter.rao, force.rao.th = force.rao.th,
+        kuiper.on.large.sets.th = kuiper.on.large.sets.th,
+        iter.kuiper = iter.kuiper, force.kuiper.th = force.kuiper.th
     )
 }
 
@@ -1467,7 +1482,7 @@ test_two_dist <- function(phase.list.1, phase.list.2) {
 #'
 #' @returns A phase list containing only elements that appear in
 #' circa_result rows
-#' 
+#'
 #' @noRd
 #'
 .input_gene_contribution <- function(circa_result, phase_list) {
@@ -1584,7 +1599,7 @@ gene_contribution_to_set <- function(circa_result, phase_list) {
 #'
 #' @returns A vector containing the p-values for 1,2 and 3
 #' f-fold symmetry
-#' 
+#'
 #' @noRd
 #'
 .multimodal_modes_test <- function(phase_table) {
@@ -1713,9 +1728,9 @@ multimodal_analysis <- function(phase_table) {
 #' Function to create axis and initialize plot
 #'
 #' @returns Axis
-#' 
+#'
 #' @noRd
-#' 
+#'
 .helper_init_plot <- function() {
     circlize::circos.par(
         "start.degree" = 90,
@@ -1753,9 +1768,9 @@ multimodal_analysis <- function(phase_table) {
 #' @param my_color Color vector to use
 #'
 #' @returns Legend of the plots
-#' 
+#'
 #' @noRd
-#' 
+#'
 .legend_builder_boxplot <- function(quan.table, my_color) {
     my_legend <- ComplexHeatmap::Legend(
         at = quan.table$go,
@@ -1785,9 +1800,9 @@ multimodal_analysis <- function(phase_table) {
 #' @param my_color Color vector to use
 #'
 #' @returns Plotted track
-#' 
+#'
 #' @noRd
-#' 
+#'
 .track_box_no_cut <- function(tr.height, quan.table, i, my_color) {
     circlize::circos.track(
         ylim = c(0, 1.5), track.height = tr.height,
@@ -1840,9 +1855,9 @@ multimodal_analysis <- function(phase_table) {
 #' @param my_color Color vector to use
 #'
 #' @returns Plotted track
-#' 
+#'
 #' @noRd
-#' 
+#'
 .track_box_segments_cut <- function(tr.height, quan.table, i, my_color) {
     circlize::circos.track(
         ylim = c(0, 1.5), track.height = tr.height,
@@ -1902,9 +1917,9 @@ multimodal_analysis <- function(phase_table) {
 #' @param my_color Color vector to use
 #'
 #' @returns Plotted track
-#' 
+#'
 #' @noRd
-#' 
+#'
 .track_box_box_cut <- function(tr.height, quan.table, i, my_color) {
     circlize::circos.track(
         ylim = c(0, 1.5), track.height = tr.height,
@@ -1962,7 +1977,7 @@ multimodal_analysis <- function(phase_table) {
 #' @param tr.height Height of each track. For more than 8
 #' tracks, reduce this parameter
 #'
-#' @returns Called for its side effect of drawing a plot on the current 
+#' @returns Called for its side effect of drawing a plot on the current
 #' device; returns NULL invisibly.
 #' @export
 #'
@@ -2037,9 +2052,9 @@ circular_boxplot <- function(res.table,
 #' @param my_transparent Transparent color vector to use
 #'
 #' @returns Axis
-#' 
+#'
 #' @noRd
-#' 
+#'
 .track_dot <- function(tr.height, phases.list, i, my_color, my_transparent) {
     circlize::circos.track(
         ylim = c(0, 1.5),
@@ -2079,9 +2094,9 @@ circular_boxplot <- function(res.table,
 #' @param my_color Color vector to use
 #'
 #' @returns Legend of the plots
-#' 
+#'
 #' @noRd
-#' 
+#'
 .legend_builder <- function(phases.list, my_color) {
     my_legend <- ComplexHeatmap::Legend(
         names(phases.list),
@@ -2228,13 +2243,13 @@ circular_histogram <- function(phases.list,
 
 #' Loading annotation for examples and vignettes
 #'
-#' Loading SQlite containing GO and KO annnotation info for Ostreococcus 
+#' Loading SQlite containing GO and KO annnotation info for Ostreococcus
 #' tauri in AnnotationForge's output format. Original genome and
-#' annotation package were download from 
-#' https://github.com/fran-romero-campero/AlgaeFUN and KO information was 
+#' annotation package were download from
+#' https://github.com/fran-romero-campero/AlgaeFUN and KO information was
 #' generated via KAAS (https://www.genome.jp/kaas-bin/kaas_main). The
 #' original dataset was license under a GPL-3.0 license. KEGG results are
-#' subjected to the conditions that can be found in 
+#' subjected to the conditions that can be found in
 #' https://www.genome.jp/kegg/legal.html.
 #'
 #' @returns OrgDb object
@@ -2244,43 +2259,45 @@ circular_histogram <- function(phases.list,
 #' org_Otaurireduced_eg_db <- load_example_annot()
 #'
 load_example_annot <- function() {
-  
-  if (exists("org_Otaurireduced_eg_db", envir = .geneSCARAB_env, inherits = FALSE)) {
-    return(get("org_Otaurireduced_eg_db", envir = .geneSCARAB_env))
-  }
-  
-  compressed_db <- system.file("extdata",
-    "org_Otaurireduced_eg_db.sqlite.gz", package = "GeneSCARAB")
-  
-  sqlite_db <- tempfile(
-    pattern = "GeneSCARAB_",
-    fileext = ".sqlite"
-  )
-  
-  con_in <- gzfile(compressed_db, "rb")
-  con_out <- file(sqlite_db, "wb")
-  
-  repeat {
-    actual_bin <- readBin(con_in, "raw", 1024^2)
-    if (length(actual_bin) == 0)
-      break
-    writeBin(actual_bin, con_out)
-  }
-  
-  close(con_in)
-  close(con_out)
-  
-  org_Otaurireduced_eg_db <- AnnotationDbi::loadDb(sqlite_db)
-  
-  assign(
-    "org_Otaurireduced_eg_db", org_Otaurireduced_eg_db,
-    envir = .geneSCARAB_env
-  )
-  
-  assign(
-    "sqlite_db", sqlite_db, envir = .geneSCARAB_env
-  )
-  
-  return(org_Otaurireduced_eg_db)
-}
+    if (exists("org_Otaurireduced_eg_db", envir = .geneSCARAB_env, inherits = FALSE)) {
+        return(get("org_Otaurireduced_eg_db", envir = .geneSCARAB_env))
+    }
 
+    compressed_db <- system.file("extdata",
+        "org_Otaurireduced_eg_db.sqlite.gz",
+        package = "GeneSCARAB"
+    )
+
+    sqlite_db <- tempfile(
+        pattern = "GeneSCARAB_",
+        fileext = ".sqlite"
+    )
+
+    con_in <- gzfile(compressed_db, "rb")
+    con_out <- file(sqlite_db, "wb")
+
+    repeat {
+        actual_bin <- readBin(con_in, "raw", 1024^2)
+        if (length(actual_bin) == 0) {
+            break
+        }
+        writeBin(actual_bin, con_out)
+    }
+
+    close(con_in)
+    close(con_out)
+
+    org_Otaurireduced_eg_db <- AnnotationDbi::loadDb(sqlite_db)
+
+    assign(
+        "org_Otaurireduced_eg_db", org_Otaurireduced_eg_db,
+        envir = .geneSCARAB_env
+    )
+
+    assign(
+        "sqlite_db", sqlite_db,
+        envir = .geneSCARAB_env
+    )
+
+    return(org_Otaurireduced_eg_db)
+}

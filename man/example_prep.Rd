@@ -25,7 +25,9 @@ Function to prepare shared code in functions' examples.
 }
 \examples{
 set.seed(2345)
-phases_list_clean <- example_prep(grouped = FALSE, 
-comparison = FALSE)
+phases_list_clean <- example_prep(
+    grouped = FALSE,
+    comparison = FALSE
+)
 
 }
