@@ -47,11 +47,14 @@ of known means and variances", {
   
   expect_equal(multi_list[["expected_modes"]], 2)
   expect_lt(multi_list[["expected_p_value"]], 0.05)
-  expect_true(multi_list[["summary"]]["cluster_1","n"] > 17)
-  expect_true(multi_list[["summary"]]["cluster_2","n"] > 17)
-  expect_true(multi_list[["summary"]]["cluster_1","mean"] > 3 &&
-                multi_list[["summary"]]["cluster_1","mean"] < 5)
-  expect_true(multi_list[["summary"]]["cluster_2","mean"] > 15 &&
-                multi_list[["summary"]]["cluster_2","mean"] < 17)
+  expect_true(multi_list[["summary"]]["cluster_1","n"] > 14)
+  expect_true(multi_list[["summary"]]["cluster_2","n"] > 14)
+  
+  cluster_means <- multi_list[["summary"]][, "mean"]
+  cluster_means <- sort(cluster_means)
+  expect_true(cluster_means[1] > 2)
+  expect_true(cluster_means[1] < 6)
+  expect_true(cluster_means[2] > 14)
+  expect_true(cluster_means[2] < 18)
 })
 

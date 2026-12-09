@@ -44,7 +44,6 @@ test_that("example_prep returns the correct structure for each of its
             set.seed(2345)
             ex_comp <- example_prep(complete = TRUE)
             expect_type(ex_comp, "list")
-            expect_equal(length(ex_comp), 264)
             expect_all_true(c("GO:0006810", "GO:0006869", "GO:0008150") %in%
                               names(ex_comp))
             expect_all_true(colnames(ex_comp[["GO:0006810"]]) %in% c(

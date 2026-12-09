@@ -1,5 +1,6 @@
 library(testthat)
 library(GeneSCARAB)
+library(circular)
 
 test_that("complete_circular_table_grouped returns a data.frame, throws an error 
 if phase.list is not a list of data frames with columns named names and phase,
